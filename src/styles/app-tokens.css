@@ -1,0 +1,15 @@
+/* dullegil 앱 토큰. 공유 파일 tokens.css 다음에 불러와 숲/초록 계열 강조색과 위험색만 덮는다. */
+:root {
+  --accent-theme: #2f7d5b;
+  --accent: var(--accent-theme);
+  --danger: #d32f2f;
+  --on-danger: #fff;
+  --font-body: 'IBM Plex Sans KR', 'Malgun Gothic', '맑은 고딕', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-skin]) { --accent-theme: #5fc496; }
+}
+:root[data-theme="dark"]:not([data-skin]), :root[data-skin="dark"], :root[data-skin="navy"] { --accent-theme: #5fc496; }
+:root[data-skin="gray"] { --accent-theme: #2b2b2b; }
+:root[data-skin="contrast"] { --danger: #ff8a80; --on-danger: #000; }
+:root:is([data-skin="brown"], [data-skin="gold"], [data-skin="purple"], [data-skin="ivory"], [data-skin="pink"]) { --danger: #b22424; }

@@ -1,0 +1,91 @@
+.bodyPinned {
+  height: clamp(280px, 45dvh, 420px);
+}
+.editHint {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 20;
+  background: color-mix(in srgb, var(--accent) 92%, #000);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  pointer-events: none;
+}
+.offlineBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 15;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+}
+.myLocPulse {
+  fill: #2563eb;
+  fill-opacity: 0.18;
+  stroke: #2563eb;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+.myLocDot {
+  fill: #2563eb;
+  stroke: #ffffff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.recLine {
+  fill: none;
+  stroke: var(--alert);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.bgTrack {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 55%, var(--fg));
+  stroke-width: 1.6;
+  stroke-opacity: 0.65;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.bgTrack:hover {
+  stroke-opacity: 1;
+  stroke-width: 2.6;
+}
+.pinStart {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.pinEnd {
+  fill: var(--alert);
+  stroke: var(--surface);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.pinWpt {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+  font-size: 0.9rem;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+@media (max-width: 600px) {
+  .hideMobile { display: none; }
+}

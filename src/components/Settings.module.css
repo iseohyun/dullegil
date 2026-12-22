@@ -1,0 +1,223 @@
+/* 설정 서랍 (QuickSettings) 및 전체 설정 페이지 공용 스타일 */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  background: transparent;
+}
+.panel {
+  position: fixed;
+  top: calc(var(--header-h, 48px) + 6px);
+  right: 12px;
+  z-index: 110;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--header-h, 48px) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  padding: 10px 14px 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.row:last-of-type { border-bottom: 0; }
+.label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.chip {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.8rem;
+}
+.chip.on {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 36px);
+  gap: 8px;
+}
+.themeBtn {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+}
+.themeBtn.on {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.footerRow {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px dashed var(--line);
+  padding: 10px 0;
+  text-align: right;
+}
+.moreLink {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.moreLink:hover { text-decoration: underline; }
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 12px 0 40px;
+}
+.group {
+  border: 0;
+  margin-bottom: 18px;
+}
+.groupSum {
+  font-size: 1.15rem;
+  font-weight: 700;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.groupSum::-webkit-details-marker { display: none; }
+.groupBody {
+  padding: 6px 0;
+}
+.colorRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+.colorPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+.seaSwatches {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.seaBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  padding: 0;
+}
+.seaBtn.on {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.seaPreview {
+  margin-top: 8px;
+  width: 240px;
+  height: 80px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  display: block;
+}
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin-top: 8px;
+}
+.dataTable th, .dataTable td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.cellActs {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.miniIcon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: inline-grid;
+  place-items: center;
+}
+.appMarks {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.appMark {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: grid;
+  place-items: center;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.appMark.on {
+  filter: none;
+  opacity: 1;
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.input {
+  padding: 6px 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.84rem;
+  min-width: 220px;
+}
+.dangerBtn {
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  border: 0;
+  background: var(--danger);
+  color: var(--on-danger);
+  font-size: 0.82rem;
+  font-weight: 700;
+}

@@ -1,0 +1,35 @@
+.wrap {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+}
+.title { font-weight: 700; }
+.stats {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.svg {
+  width: 100%;
+  height: 112px;
+  display: block;
+}
+.area { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.grid { stroke: var(--line); stroke-dasharray: 2 3; stroke-width: 1; }
+.lbl { fill: var(--muted); font-size: 10px; }
+@media (max-width: 600px) {
+  .wrap { border-left: 0; border-right: 0; border-radius: 0; background: transparent; padding: 10px 0; }
+}

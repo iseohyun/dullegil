@@ -1,0 +1,13 @@
+{
+  "name": "둘레길 (Dullegil)",
+  "short_name": "둘레길",
+  "description": "대한민국 모든 둘레길 · 걷기길 · 자전거길 오프라인 탐색 및 BYOS 트랙 공유",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f5",
+  "theme_color": "#e9eceb",
+  "icons": [
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
