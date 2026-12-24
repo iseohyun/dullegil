@@ -4,8 +4,8 @@
  * @description SH BYOS 데이터 표준(sh-byos/1.0) 공용 클라이언트 헬퍼.
  *   브라우저(<script> → window.ShByos)와 Node.js(require) 양쪽에서 동작한다.
  *   기능: 봉투 생성/검증, 민감 정보 제외 공유 사본 생성, URL 압축 공유(#s/z/),
- *   Google Drive(#s/gd/) · OneDrive(#s/od/) · HTTPS(#s/url/) 공유 JSON 로드,
- *   로컬 IndexedDB StorageAdapter, JSON 파일 내보내기/읽기.
+ *   Google Drive(#s/gd/) · OneDrive(#s/od/) · GitHub(#s/gh/) · HTTPS(#s/url/) 공유 JSON 로드,
+ *   로컬 IndexedDB · GitHub Gist StorageAdapter, JSON 파일 내보내기/읽기.
  */
 (function (root, factory) {
   const api = factory();
@@ -15,6 +15,11 @@
   "use strict";
 
   const SPEC = "sh-byos/1.0";
+  const BYOS_CLOUD_PROVIDERS = Object.freeze({
+    google: Object.freeze({ id: "gdrive", loginProvider: "google", label: "Google Drive", scope: "https://www.googleapis.com/auth/drive.file", sharePrefix: "gd" }),
+    microsoft: Object.freeze({ id: "onedrive", loginProvider: "microsoft", label: "OneDrive", scope: "Files.ReadWrite.AppFolder", sharePrefix: "od" }),
+    github: Object.freeze({ id: "github", loginProvider: "github", label: "GitHub", scope: "gist", sharePrefix: "gh" })
+  });
   const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
   const SCHEMA_BASE = "https://iseohyun.com/sh-standard/byos/schemas/";
   const SCHEMA_BY_KIND = {
@@ -31,7 +36,7 @@
   });
 
   // Plans 공유 사본 화이트리스트 (plans/src/services/share.ts 표준 계승)
-  const ENTRY_BASE = ["id", "date", "time", "end", "name", "place", "address", "area", "lat", "lng", "scope", "regionCode", "sigunguCode", "country", "stayId", "meal", "branch"];
+  const ENTRY_BASE = ["id", "date", "time", "end", "name", "place", "address", "area", "lat", "lng", "scope", "regionCode", "sigunguCode", "country", "stayId", "meal", "category", "branch", "details", "links", "alternatives"];
   const ENTRY_MEMO = ["memo", "move", "moveAfter"];
   const TRANSPORT_BASE = ["kind", "carrier", "number", "from", "via", "to", "arriveDate", "arriveTime"];
   const TRANSPORT_SEATS = ["terminal", "passengers", "seats", "seatClass"];
@@ -327,12 +332,26 @@
   function parseShareRef(input) {
     if (!input || typeof input !== "string") return null;
     const s = input.trim();
-    // #s/gd/ID, s/gd/ID, gd:ID, od:..., url:..., z:..., q:{uuid}
-    const slash = s.match(/^(?:#?\/?s\/)(gd|od|url|z|q)\/(.+)$/);
+    // #s/gd/ID, s/gd/ID, gd:ID, od:..., gh:..., url:..., z:..., q:{uuid}
+    const slash = s.match(/^(?:#?\/?s\/)(gd|od|gh|url|z|q)\/(.+)$/);
     if (slash) return { type: slash[1], value: slash[1] === "url" ? decodeURIComponent(slash[2]) : slash[2] };
-    const colon = s.match(/^(gd|od|url|z|q):(.+)$/);
+    const colon = s.match(/^(gd|od|gh|url|z|q):(.+)$/);
     if (colon) return { type: colon[1], value: colon[1] === "url" ? decodeURIComponent(colon[2]) : colon[2] };
     return null;
+  }
+
+  function pickGistJsonFile(filesObj, preferredName) {
+    if (!filesObj || typeof filesObj !== "object") return null;
+    const entries = Object.values(filesObj).filter((f) => f && typeof f.filename === "string");
+    if (preferredName) {
+      const exact = entries.find((f) => f.filename === preferredName);
+      if (exact) return exact;
+    }
+    return (
+      entries.find((f) => /\.(share|plan|trail|quiz)\.json$/i.test(f.filename)) ||
+      entries.find((f) => /\.json$/i.test(f.filename)) ||
+      null
+    );
   }
 
   async function loadSharedJson(refOrString, opts) {
@@ -350,10 +369,22 @@
       doc = await res.json();
     } else if (ref.type === "gd") {
       if (!/^[A-Za-z0-9_-]{8,128}$/.test(ref.value)) throw new Error("올바르지 않은 Google Drive 파일 ID입니다.");
-      const params = new URLSearchParams({ alt: "media" });
-      if (o.gdriveApiKey) params.set("key", o.gdriveApiKey);
-      const headers = o.accessToken ? { Authorization: `Bearer ${o.accessToken}` } : {};
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(ref.value)}?${params}`, { headers });
+      const baseUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(ref.value)}`;
+      let res = null;
+      // Bearer 토큰과 API Key를 함께 보내면 키 제한(API_KEY_SERVICE_BLOCKED)으로 본인 토큰까지 차단되므로 분리 호출한다.
+      if (o.accessToken) {
+        res = await fetch(`${baseUrl}?alt=media`, {
+          headers: { Authorization: `Bearer ${o.accessToken}` }
+        });
+      }
+      if ((!res || (!res.ok && (res.status === 401 || res.status === 403 || res.status === 404))) && o.gdriveApiKey) {
+        const params = new URLSearchParams({ alt: "media", key: o.gdriveApiKey });
+        const pubRes = await fetch(`${baseUrl}?${params}`);
+        if (pubRes.ok || !res) res = pubRes;
+      }
+      if (!res) {
+        res = await fetch(`${baseUrl}?alt=media`);
+      }
       if (!res.ok) throw new Error(`Google Drive 공유 파일을 읽지 못했습니다 (HTTP ${res.status}).`);
       doc = await res.json();
     } else if (ref.type === "od") {
@@ -361,6 +392,42 @@
       const res = await fetch(`https://graph.microsoft.com/v1.0/shares/u!${encodeURIComponent(ref.value)}/driveItem/content`, { headers });
       if (!res.ok) throw new Error(`OneDrive 공유 파일을 읽지 못했습니다 (HTTP ${res.status}).`);
       doc = await res.json();
+    } else if (ref.type === "gh") {
+      const val = String(ref.value).trim();
+      if (/^[0-9a-fA-F]{20,40}$/.test(val)) {
+        const headers = { Accept: "application/vnd.github+json" };
+        if (o.accessToken) headers.Authorization = `Bearer ${o.accessToken}`;
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(val)}`, { headers, cache: "no-cache" });
+        if (!res.ok) throw new Error(`GitHub Gist 공유 파일을 읽지 못했습니다 (HTTP ${res.status}).`);
+        const gist = await res.json();
+        const file = pickGistJsonFile(gist && gist.files, o.filename);
+        if (!file) throw new Error("GitHub Gist에 BYOS JSON 파일이 없습니다.");
+        if (file.truncated && file.raw_url) {
+          const rawRes = await fetch(file.raw_url, { cache: "no-cache" });
+          if (!rawRes.ok) throw new Error(`GitHub Gist 원본을 읽지 못했습니다 (HTTP ${rawRes.status}).`);
+          doc = await rawRes.json();
+        } else {
+          doc = JSON.parse(file.content || "{}");
+        }
+      } else {
+        const m = val.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/(.+\.json)$/);
+        if (!m || m[4].includes("..")) throw new Error("올바르지 않은 GitHub 공유 경로입니다.");
+        const [, owner, repo, branch, filePath] = m;
+        if (o.accessToken) {
+          const encPath = filePath.split("/").map(encodeURIComponent).join("/");
+          const res = await fetch(
+            `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encPath}?ref=${encodeURIComponent(branch)}`,
+            { headers: { Accept: "application/vnd.github.raw+json", Authorization: `Bearer ${o.accessToken}` }, cache: "no-cache" }
+          );
+          if (!res.ok) throw new Error(`GitHub 저장소 공유 파일을 읽지 못했습니다 (HTTP ${res.status}).`);
+          doc = await res.json();
+        } else {
+          const encPath = filePath.split("/").map(encodeURIComponent).join("/");
+          const res = await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/${encPath}`, { cache: "no-cache" });
+          if (!res.ok) throw new Error(`GitHub 공개 공유 파일을 읽지 못했습니다 (HTTP ${res.status}).`);
+          doc = await res.json();
+        }
+      }
     } else if (ref.type === "q") {
       if (!isValidUuid(ref.value)) throw new Error("올바르지 않은 문제집 UUID입니다.");
       if (typeof o.resolveQuizDeckRef !== "function") {
@@ -525,8 +592,108 @@
     };
   }
 
+  function createGitHubGistAdapter(opts) {
+    const o = opts || {};
+    const getToken = typeof o.getAccessToken === "function" ? o.getAccessToken : () => o.accessToken || "";
+    const reqHeaders = () => {
+      const token = getToken();
+      if (!token) throw new Error("GitHub 액세스 토큰이 필요합니다 (gist 스코프).");
+      return {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      };
+    };
+
+    return {
+      provider: "github",
+      async list(kind) {
+        const res = await fetch("https://api.github.com/gists?per_page=100", { headers: reqHeaders(), cache: "no-cache" });
+        if (!res.ok) throw new Error(`GitHub Gist 목록을 불러오지 못했습니다 (HTTP ${res.status}).`);
+        const gists = await res.json();
+        const suffix = kind ? `.${kind}.json` : ".json";
+        const out = [];
+        for (const g of (Array.isArray(gists) ? gists : [])) {
+          const files = g && g.files ? Object.values(g.files) : [];
+          const hit = files.find((f) => f && typeof f.filename === "string" && f.filename.endsWith(suffix));
+          if (!hit) continue;
+          out.push({
+            kind: kind || (hit.filename.match(/\.([a-z-]+)\.json$/) || [])[1] || "byos",
+            id: hit.filename.replace(/\.[a-z-]+\.json$/i, ""),
+            title: g.description || hit.filename,
+            path: g.id,
+            fileId: g.id,
+            updatedAt: g.updated_at,
+            visibility: g.public ? "public" : "private"
+          });
+        }
+        return out;
+      },
+      async load(gistId) {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { headers: reqHeaders(), cache: "no-cache" });
+        if (!res.ok) throw new Error(`GitHub Gist를 읽지 못했습니다 (HTTP ${res.status}).`);
+        const g = await res.json();
+        const file = pickGistJsonFile(g && g.files);
+        if (!file) throw new Error(`GitHub Gist에 BYOS JSON 파일이 없습니다: ${gistId}`);
+        let doc = null;
+        if (file.truncated && file.raw_url) {
+          const rawRes = await fetch(file.raw_url, { cache: "no-cache" });
+          if (!rawRes.ok) throw new Error(`GitHub Gist 원본을 읽지 못했습니다 (HTTP ${rawRes.status}).`);
+          doc = await rawRes.json();
+        } else {
+          doc = JSON.parse(file.content || "{}");
+        }
+        return { doc, etag: g.updated_at || String((doc.meta && doc.meta.rev) || 1) };
+      },
+      async save(gistIdOrFilename, doc, saveOpts) {
+        const check = validateEnvelope(doc);
+        if (!check.ok) throw new Error(check.errors.join(" "));
+        const isExisting = /^[0-9a-fA-F]{20,40}$/.test(String(gistIdOrFilename || ""));
+        const filename = (saveOpts && saveOpts.filename) || `${doc.id || "document"}.${doc.kind || "byos"}.json`;
+        if (isExisting && saveOpts && saveOpts.expectedEtag) {
+          const curRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistIdOrFilename)}`, { headers: reqHeaders(), cache: "no-cache" });
+          if (curRes.ok) {
+            const cur = await curRes.json();
+            if (cur.updated_at && cur.updated_at !== String(saveOpts.expectedEtag)) {
+              throw new Error("충돌 감지: 다른 곳에서 GitHub Gist가 수정되었습니다.");
+            }
+          }
+        }
+        const payload = {
+          description: `[SH-BYOS:${doc.kind}] ${(doc.meta && doc.meta.title) || doc.id}`,
+          ...(isExisting ? {} : { public: Boolean(saveOpts && saveOpts.public) }),
+          files: { [filename]: { content: JSON.stringify(doc, null, 2) } }
+        };
+        const url = isExisting
+          ? `https://api.github.com/gists/${encodeURIComponent(gistIdOrFilename)}`
+          : "https://api.github.com/gists";
+        const res = await fetch(url, {
+          method: isExisting ? "PATCH" : "POST",
+          headers: reqHeaders(),
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`GitHub Gist 저장 실패 (HTTP ${res.status}).`);
+        const saved = await res.json();
+        return {
+          fileId: saved.id,
+          etag: saved.updated_at || String((doc.meta && doc.meta.rev) || 1),
+          shareRef: `gh:${saved.id}`,
+          shareHash: `#s/gh/${saved.id}`
+        };
+      },
+      async remove(gistId) {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+          method: "DELETE",
+          headers: reqHeaders()
+        });
+        if (!res.ok && res.status !== 404) throw new Error(`GitHub Gist 삭제 실패 (HTTP ${res.status}).`);
+      }
+    };
+  }
+
   return {
     SPEC,
+    BYOS_CLOUD_PROVIDERS,
     SCHEMA_BASE,
     SCHEMA_BY_KIND,
     DEFAULT_SHARE_SCOPE,
@@ -543,6 +710,7 @@
     checkLinkedUpdate,
     exportJsonFile,
     readJsonFile,
-    createLocalAdapter
+    createLocalAdapter,
+    createGitHubGistAdapter
   };
 });
